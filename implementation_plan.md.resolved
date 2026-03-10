@@ -1,0 +1,72 @@
+# Implementation Plan - Microservices E-commerce Demo
+
+This plan outlines the steps to build a simple but realistic microservices-based e-commerce platform using Node.js, Express, Prisma, and PostgreSQL.
+
+## Proposed Changes
+
+### Project Structure
+A monorepo style will be used to keep all services in one place for easy management.
+
+```text
+microservices-ecommerce-demo/
+├── user-service/
+├── product-service/
+├── cart-service/
+├── order-service/
+├── api-gateway/
+└── README.md
+```
+
+---
+
+### [Component] User Service (Port 3001)
+- **Model**: `User` (id, name, email, createdAt).
+- **Endpoints**:
+  - `POST /users`: Register a new user.
+  - `GET /users/:id`: Get user profile.
+
+### [Component] Product Service (Port 3002)
+- **Model**: `Product` (id, name, description, price, stock).
+- **Endpoints**:
+  - `GET /products`: List all products.
+  - `GET /products/:id`: Get product details.
+  - `POST /products`: Add new products (for demo setup).
+  - `PATCH /products/:id/reduce-stock`: Reduce stock (called by Order Service).
+
+### [Component] Cart Service (Port 3003)
+- **Model**: `CartItem` (userId, productId, quantity).
+- **Endpoints**:
+  - `POST /cart`: Add item to cart. Calls Product Service to verify stock.
+  - `GET /cart/:userId`: View cart items.
+  - `DELETE /cart/:userId`: Clear cart (called by Order Service).
+  - `DELETE /cart/:userId/item/:productId`: Remove specific item.
+
+### [Component] Order Service (Port 3004)
+- **Model**: `Order`, `OrderItem`.
+- **Endpoints**:
+  - `POST /orders`: Checkout.
+    1. Fetches cart items from Cart Service.
+    2. Reduces stock for each item in Product Service.
+    3. Creates Order and OrderItems.
+    4. Clears cart in Cart Service.
+  - `GET /orders/:userId`: List user orders.
+
+### [Component] API Gateway (Port 3000)
+- Simple Express app using `http-proxy-middleware` or simple routing to forward requests to hidden internal services.
+
+## Verification Plan
+
+### Automated Tests
+- None planned for this demo scope, focus is on manual verification via CLI/Postman.
+
+### Manual Verification
+1. **Setup**: Create 4-5 Neon PostgreSQL databases (one per service or prefixed tables).
+2. **Startup**: Run each service independently.
+3. **Flow**:
+   - `POST /users`: Create user `1`.
+   - `POST /products`: Seed products `P1`, `P2`.
+   - `POST /cart`: Add `P1` to User `1`'s cart (Check stock logic).
+   - `POST /orders`: Place order for User `1`.
+     - Verify stock reduced in Product Service.
+     - Verify cart cleared in Cart Service.
+     - Verify order created in Order Service.
